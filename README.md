@@ -237,6 +237,26 @@ The minimal image has no SSH server. Access the container via the router CLI:
 mikrotik/# 
 ```
 
+### SSH client
+
+Both images include the [Dropbear](https://matt.ucc.asn.au/dropbear/dropbear.html) SSH client, so you can connect from the container to other machines, for example over your tailnet. Open a shell with `/container/shell 0` (or Tailscale SSH), then:
+
+```
+ssh user@server                  # asks for the password
+ssh -p 2222 user@192.168.88.10   # another port
+scp file.txt user@server:/tmp/   # copy a file
+```
+
+For key-based login, create a key once and add the printed public key (the `ssh-ed25519 ...` line) to `~/.ssh/authorized_keys` on the server:
+
+```
+dropbearkey -t ed25519 -f ~/.ssh/id_dropbear
+```
+
+`ssh` uses `~/.ssh/id_dropbear` automatically. An existing OpenSSH private key has to be converted first, for example `dropbearconvert openssh dropbear id_ed25519 ~/.ssh/id_dropbear`.
+
+`~/.ssh` is stored in `/var/lib/tailscale/.ssh`, so with the `tailscale` mount from step 5 your keys and known hosts survive container updates.
+
 ## Upgrading
 
 ### Via Update Command
@@ -289,5 +309,5 @@ We welcome suggestions and feedback from people interested in integrating Tailsc
 
 This project is a fork of [Fluent-networks/tailscale-mikrotik](https://github.com/Fluent-networks/tailscale-mikrotik) and, like the original, is licensed under the BSD 3-Clause License (see [LICENSE](LICENSE)). It is not affiliated with or endorsed by Fluent Networks, Tailscale Inc. or MikroTik.
 
-The container images also contain third-party software under its own licenses: Tailscale and its Go modules (BSD-3-Clause, MIT, Apache-2.0 and others), BusyBox and iptables (GPL-2.0) and musl (MIT). [NOTICE](NOTICE) lists them. Every image includes the license texts in `/usr/share/licenses`, and every GitHub release has the source code of BusyBox, iptables and musl attached.
+The container images also contain third-party software under its own licenses: Tailscale and its Go modules (BSD-3-Clause, MIT, Apache-2.0 and others), BusyBox and iptables (GPL-2.0), musl (MIT) and Dropbear (MIT). [NOTICE](NOTICE) lists them. Every image includes the license texts in `/usr/share/licenses`, and every GitHub release has the source code of BusyBox, iptables, musl and Dropbear attached.
 

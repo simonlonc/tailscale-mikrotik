@@ -246,9 +246,9 @@ jobs:
           merge-multiple: true
           path: dist
 
-      # The images contain BusyBox and iptables (GPL-2.0) and musl, so their
-      # exact source code is published next to the images (see NOTICE)
-      - name: Download the source code of BusyBox, iptables and musl
+      # The images contain BusyBox and iptables (GPL-2.0), musl and Dropbear,
+      # so their exact source code is published next to the images (see NOTICE)
+      - name: Download the source code of BusyBox, iptables, musl and Dropbear
         run: sh scripts/fetch-sources.sh dist/sources
 
       # New Tailscale version -> new release; same version rebuilt -> files replaced
@@ -269,8 +269,8 @@ jobs:
             exit 1
           fi
           sources=$(find dist/sources -type f | sort)
-          if [ "$(echo "$sources" | grep -c .)" -ne 3 ]; then
-            echo "::error::Expected 3 source archives, found: $sources"
+          if [ "$(echo "$sources" | grep -c .)" -ne 4 ]; then
+            echo "::error::Expected 4 source archives, found: $sources"
             exit 1
           fi
 
@@ -306,7 +306,7 @@ jobs:
 
           On the router, either pull the new image (\`/container/stop 0\`, then \`/container/update 0\`), or upload the \`.tar\` for your CPU and recreate the container.
 
-          **Licenses:** the images contain Tailscale (BSD-3-Clause), BusyBox and iptables (GPL-2.0) and musl (MIT); see [NOTICE](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/NOTICE). The license texts are in \`/usr/share/licenses\` inside every image, and the source code of BusyBox, iptables and musl is attached below.
+          **Licenses:** the images contain Tailscale (BSD-3-Clause), BusyBox and iptables (GPL-2.0), musl (MIT) and Dropbear (MIT); see [NOTICE](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/NOTICE). The license texts are in \`/usr/share/licenses\` inside every image, and the source code of BusyBox, iptables, musl and Dropbear is attached below.
           EOF
 
           # shellcheck disable=SC2086

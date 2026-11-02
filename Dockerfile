@@ -26,7 +26,8 @@
 #    with every feature a subnet router / exit node doesn't need compiled out
 #    (see TS_FEATURES), then packed with UPX (LZMA)
 #  - no Alpine, bash, openssh, curl, jq or iproute2: FROM scratch with a small
-#    static busybox (sh, ip, sysctl, vi, ping, ...) and a static iptables-legacy
+#    static busybox (sh, ip, sysctl, vi, ping, ...), a static iptables-legacy
+#    and the Dropbear SSH client (ssh, scp)
 #  - CA roots are embedded in the binary instead of shipping /etc/ssl
 #  - license texts of everything inside are in /usr/share/licenses (see NOTICE)
 #
@@ -129,7 +130,9 @@ COPY --from=sources /src/ /src/
 COPY busybox.fragment /src/
 WORKDIR /src
 
-# musl for the target, plus a "target-cc" compiler wrapper
+# musl for the target, plus a "target-cc" compiler wrapper. It always links
+# statically, so configure's link tests behave like the real (static) builds;
+# otherwise they fail on 32-bit ARM, where libgcc needs raise() from libc.
 RUN set -e; . /target.env; \
     tar xzf musl-1.2.5.tar.gz; cd musl-1.2.5; \
     ./configure --target="$T" CROSS_COMPILE="$T-" CFLAGS="-Os $F" \
@@ -139,7 +142,7 @@ RUN set -e; . /target.env; \
     install -D -m 644 COPYRIGHT /out/usr/share/licenses/musl/COPYRIGHT; \
     cp -r "/usr/$T/include/linux" "/usr/$T/include/asm" "/usr/$T/include/asm-generic" \
       /opt/musl/include/; \
-    printf '#!/bin/sh\nexec /opt/musl/bin/musl-gcc %s "$@"\n' "$F" > /usr/local/bin/target-cc; \
+    printf '#!/bin/sh\nexec /opt/musl/bin/musl-gcc %s -static "$@"\n' "$F" > /usr/local/bin/target-cc; \
     chmod 755 /usr/local/bin/target-cc
 
 RUN set -e; . /target.env; \
@@ -168,6 +171,20 @@ RUN set -e; . /target.env; \
     install -D -m 644 COPYING /out/usr/share/licenses/iptables/COPYING; \
     "$T-strip" -o /out/usr/sbin/xtables-legacy-multi iptables/xtables-legacy-multi
 
+# Dropbear SSH client only (ssh, scp, dropbearkey, dropbearconvert in one binary)
+RUN set -e; . /target.env; \
+    tar xjf dropbear-2026.94.tar.bz2; cd dropbear-2026.94; \
+    ./configure --host="$T" CC=target-cc \
+      CFLAGS="-Os -ffunction-sections -fdata-sections" LDFLAGS="-Wl,--gc-sections" \
+      LTM_CFLAGS="-Os" \
+      --enable-static --enable-bundled-libtom --disable-zlib --disable-syslog \
+      --disable-lastlog --disable-utmp --disable-utmpx --disable-wtmp --disable-wtmpx \
+      --disable-pututline --disable-pututxline; \
+    make -j"$(nproc)" PROGRAMS="dbclient dropbearkey dropbearconvert scp" MULTI=1 STATIC=1; \
+    mkdir -p /out/usr/bin; \
+    "$T-strip" -o /out/usr/bin/dropbearmulti dropbearmulti; \
+    install -D -m 644 LICENSE /out/usr/share/licenses/dropbear/LICENSE
+
 # --- 3. assemble the root filesystem ----------------------------------------
 FROM --platform=$BUILDPLATFORM alpine:${ALPINE_VERSION} AS assemble
 RUN apk add --no-cache upx
@@ -179,7 +196,7 @@ COPY NOTICE /rootfs/usr/share/licenses/NOTICE
 COPY tailscale.sh /rootfs/usr/local/bin/tailscale.sh
 WORKDIR /rootfs
 RUN set -e; \
-    upx --lzma --best bin/busybox usr/sbin/xtables-legacy-multi; \
+    upx --lzma --best bin/busybox usr/sbin/xtables-legacy-multi usr/bin/dropbearmulti; \
     for l in $(cat busybox.links); do \
       mkdir -p ".${l%/*}"; ln -s /bin/busybox ".$l"; \
     done; \
@@ -191,9 +208,13 @@ RUN set -e; \
       ln -s xtables-legacy-multi usr/sbin/$a; \
     done; \
     ln -s tailscaled usr/local/bin/tailscale; \
+    for a in ssh dbclient scp dropbearkey dropbearconvert; do \
+      ln -s dropbearmulti usr/bin/$a; \
+    done; \
     chmod 755 usr/local/bin/tailscale.sh; \
     mkdir -p etc root tmp run var/lib/tailscale proc sys dev; \
     chmod 700 root; chmod 1777 tmp; ln -s ../run var/run; \
+    ln -s /var/lib/tailscale/.ssh root/.ssh; \
     printf 'root:x:0:0:root:/root:/bin/sh\nnobody:x:65534:65534:nobody:/:/bin/false\n' > etc/passwd; \
     printf 'root:x:0:root\nnobody:x:65534:\n' > etc/group; \
     printf 'hosts: files dns\n' > etc/nsswitch.conf; \

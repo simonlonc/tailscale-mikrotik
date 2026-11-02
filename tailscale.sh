@@ -10,6 +10,8 @@ sysctl -w net.ipv4.ip_forward=1 >/dev/null || echo "warning: could not enable IP
 sysctl -w net.ipv6.conf.all.forwarding=1 >/dev/null || echo "warning: could not enable IPv6 forwarding"
 
 mkdir -p /var/run/tailscale /var/lib/tailscale
+# ~/.ssh (SSH client keys, known_hosts) is kept in /var/lib/tailscale/.ssh
+mkdir -p -m 700 /var/lib/tailscale/.ssh
 
 if [ -n "${PASSWORD}" ]; then
   echo "note: PASSWORD is ignored, this image has no SSH server; use '/container/shell' on the router"

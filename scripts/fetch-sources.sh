@@ -1,5 +1,5 @@
 #!/bin/sh
-# Download the musl, BusyBox and iptables source code into <dir>.
+# Download the musl, BusyBox, iptables and Dropbear source code into <dir>.
 # Each file is tried from its own website first (with retries), then from the
 # identical copies in Ubuntu's and Debian's archives, and is always checked
 # against its SHA-256, so one slow server can't fail a build.
@@ -39,3 +39,9 @@ fetch iptables-1.8.11.tar.xz d87303d55ef8c92bcad4dd3f978b26d272013642b029425775f
   https://www.netfilter.org/pub/iptables/iptables-1.8.11.tar.xz \
   http://archive.ubuntu.com/ubuntu/pool/main/i/iptables/iptables_1.8.11.orig.tar.xz \
   http://deb.debian.org/debian/pool/main/i/iptables/iptables_1.8.11.orig.tar.xz
+
+fetch dropbear-2026.94.tar.bz2 e098034a843699200c8c977a991fff73159735bf795d5f72ef672c41a6b1ae81 \
+  https://matt.ucc.asn.au/dropbear/releases/dropbear-2026.94.tar.bz2 \
+  https://dropbear.nl/mirror/releases/dropbear-2026.94.tar.bz2 \
+  http://archive.ubuntu.com/ubuntu/pool/universe/d/dropbear/dropbear_2026.94.orig.tar.bz2 \
+  http://deb.debian.org/debian/pool/main/d/dropbear/dropbear_2026.94.orig.tar.bz2

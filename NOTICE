@@ -30,7 +30,10 @@ its own license. The license texts are included in every image under
 
   BusyBox 1.37.0      GNU General Public License, version 2
   iptables 1.8.11     GNU General Public License, version 2
-  musl 1.2.5          MIT License (statically linked into BusyBox and iptables)
+  musl 1.2.5          MIT License (statically linked into BusyBox, iptables
+                      and Dropbear)
+  Dropbear 2026.94    MIT License, with parts under other permissive licenses
+                      (SSH client: ssh, scp, dropbearkey, dropbearconvert)
 
   The programs are compressed with UPX; the UPX decompression stub is used
   under the special exception for compressed programs in the UPX license.
@@ -39,9 +42,9 @@ its own license. The license texts are included in every image under
 Source code
 -----------
 
-The complete source code of BusyBox, iptables and musl used in the images is
-attached to every GitHub release of this project, next to the images. The
-release's "Source code" archive contains the build configuration used for
-them (Dockerfile, busybox.fragment, scripts/). The source code of Tailscale
-and of its Go modules is available from https://github.com/tailscale/tailscale
-and https://pkg.go.dev.
+The complete source code of BusyBox, iptables, musl and Dropbear used in the
+images is attached to every GitHub release of this project, next to the
+images. The release's "Source code" archive contains the build configuration
+used for them (Dockerfile, busybox.fragment, scripts/). The source code of
+Tailscale and of its Go modules is available from
+https://github.com/tailscale/tailscale and https://pkg.go.dev.
