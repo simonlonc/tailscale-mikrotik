@@ -10,6 +10,11 @@ sysctl -w net.ipv4.ip_forward=1 >/dev/null || echo "warning: could not enable IP
 sysctl -w net.ipv6.conf.all.forwarding=1 >/dev/null || echo "warning: could not enable IPv6 forwarding"
 
 mkdir -p /var/run/tailscale /var/lib/tailscale
+
+# Remove leftovers of Tailscale self-updates (possible with older "full"
+# images), which can take tens of MB of the router's flash
+rm -rf /tmp/tailscale-update* /root/.cache/tailscale-update* \
+       /usr/local/bin/tailscale.new /usr/local/bin/tailscaled.new 2>/dev/null
 # ~/.ssh (SSH client keys, known_hosts) is kept in /var/lib/tailscale/.ssh
 mkdir -p -m 700 /var/lib/tailscale/.ssh
 

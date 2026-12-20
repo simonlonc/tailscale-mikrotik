@@ -59,8 +59,14 @@ WORKDIR /src
 ARG TS_FEATURES=cli,osrouter,iptables,nattraversal,advertiseroutes,advertiseexitnode,useroutes,ipnbus,oauthkey,dns,bakedroots
 # Extra features on top of the list above, e.g. "ssh,useexitnode,portmapper".
 ARG TS_EXTRA_FEATURES=
-# "true" builds with every Tailscale feature instead (the "full" image).
+# "true" builds with every Tailscale feature instead (the "full" image),
+# except those in TS_ALL_FEATURES_EXCEPT:
+#   clientupdate - self-update. In a container it would download Tailscale's
+#                  official package and write the big, uncompressed binaries
+#                  into the container's root-dir, filling the router's flash
+#                  (and it can't restart tailscaled). Update the image instead.
 ARG TS_ALL_FEATURES=false
+ARG TS_ALL_FEATURES_EXCEPT=clientupdate
 
 # Embed Mozilla CA roots, used only when the image has no CA bundle (it has none).
 RUN printf 'package main\n\nimport _ "golang.org/x/crypto/x509roots/fallback"\n' \
@@ -75,7 +81,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     eval "$(go run ./cmd/mkversion)"; \
     KNOWN="$(go run ./cmd/featuretags --list)"; \
     if [ "$TS_ALL_FEATURES" = true ]; then \
-      FEATURES="$(echo "$KNOWN" | sed -n 's/^ *\([a-z0-9_]*\): .*/\1/p' | tr '\n' ',' | sed 's/,$//')"; \
+      FEATURES="$(echo "$KNOWN" | sed -n 's/^ *\([a-z0-9_]*\): .*/\1/p' \
+        | grep -vxF "$(echo "$TS_ALL_FEATURES_EXCEPT" | tr ',' '\n')" | tr '\n' ',' | sed 's/,$//')"; \
     else \
       FEATURES="${TS_FEATURES}${TS_EXTRA_FEATURES:+,$TS_EXTRA_FEATURES}"; \
     fi; \
@@ -84,6 +91,10 @@ RUN --mount=type=cache,target=/go/pkg/mod \
       echo "$KNOWN" | grep -q "^ *$f: " || { echo "Unknown Tailscale feature: $f" >&2; exit 1; }; \
     done; \
     TAGS="$(go run ./cmd/featuretags --min --add=$FEATURES)"; \
+    # ts_package_container: tell Tailscale it runs in a container. RouterOS
+    # containers aren't detected otherwise, and then a tailnet-wide
+    # "auto-update" setting would apply to this node.
+    TAGS="$TAGS,ts_package_container"; \
     if [ "$TARGETARCH" = arm ]; then export GOARM="${TARGETVARIANT#v}"; fi; \
     GOOS=linux GOARCH=$TARGETARCH go build -trimpath -tags="$TAGS" \
       -ldflags="-s -w -buildid= \
