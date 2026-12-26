@@ -63,7 +63,7 @@ By default `build.sh` builds the latest stable Tailscale release. To build a spe
 The workflow in [.github/workflows/build.yml](.github/workflows/build.yml) builds the image on GitHub for arm64, arm/v7 and amd64, so you don't need Docker locally. In a fork of this repository, enable Actions; the workflow then runs:
 
 * **daily**: if a new stable Tailscale version is out, it is built and published as a new GitHub release (e.g. `v1.104.2`). If there is nothing new, the run ends after a few seconds.
-* on every push to `main` (rebuilds the current Tailscale version and refreshes that release's files),
+* on every push to `main` (rebuilds the current Tailscale version and refreshes that release's files; changes to only `README.md` or the `.rsc` router scripts don't start a build),
 * manually from the **Actions** tab (**Build image** → **Run workflow**), where you can pick a Tailscale version and extra features.
 
 Each build produces two variants of the image, **default** (the small one described above) and **full** (every Tailscale feature):
@@ -178,10 +178,10 @@ set registry-url=https://ghcr.io tmpdir=disk1/pull
 /container add remote-image=fluent-networks/tailscale-mikrotik:latest interface=veth1 envlist=tailscale cmd=/usr/local/bin/tailscale.sh root-dir=disk1/containers/tailscale mounts=tailscale start-on-boot=yes hostname=mikrotik dns=8.8.4.4,8.8.8.8
 ```
 
-On routers without external storage (e.g. hAP ax2), download into a RAM disk and extract to internal storage. Replace `<owner>/<repo>` with the image built by your GitHub Actions workflow:
+On routers without external storage (e.g. hAP ax2), download into a RAM disk and extract to internal storage. Replace `<owner>/<repo>` with the image built by your GitHub Actions workflow. The full image is about 12 MB, so the RAM disk has to be bigger than that:
 
 ```
-/disk add type=tmpfs tmpfs-max-size=10M
+/disk add type=tmpfs tmpfs-max-size=16M
 /container/config set registry-url=https://ghcr.io tmpdir=tmp1/pull
 
 /container add remote-image=<owner>/<repo>:latest interface=veth1 envlist=tailscale cmd=/usr/local/bin/tailscale.sh root-dir=containers/tailscale mounts=tailscale start-on-boot=yes hostname=mikrotik dns=8.8.4.4,8.8.8.8
@@ -205,7 +205,7 @@ For routers without USB port (tested on hAP ax2) it's possible to use ramdisk to
 Firstly make sure that there is no old version of container installed. Firstly create `tmpfs` disk:
 
 ```
-/disk add type=tmpfs tmpfs-max-size=10M
+/disk add type=tmpfs tmpfs-max-size=16M
 ```
 Upload `tailscale.tar` file to `tmp1/` disk (or move it after uploading to root folder)
 
@@ -258,6 +258,35 @@ dropbearkey -t ed25519 -f ~/.ssh/id_dropbear
 `~/.ssh` is stored in `/var/lib/tailscale/.ssh`, so with the `tailscale` mount from step 5 your keys and known hosts survive container updates.
 
 ## Upgrading
+
+### Automatic updates
+
+RouterOS doesn't update container images by itself, but a script run by the scheduler can. [tailscale-update.rsc](tailscale-update.rsc) asks GitHub once a day whether the repository the image comes from has a newer release than the container's image tag. If it has, the script sets the container's `remote-image` to the new version, and RouterOS 7.22 or newer stops the container, pulls the image and starts it again with the same settings. The script also:
+
+* keeps the image variant: `1.106.7-full` becomes `1.106.8-full`, `-armv5` stays `-armv5`. A container on a `latest` tag is switched once to the matching version tag (`latest-full` to `1.106.8-full`), so `remote-image` shows what is installed and the container is only restarted when there is a new version,
+* pulls the previous image again if the new version doesn't come up,
+* starts the container if it is set to start on boot but isn't running, and pulls the image again if it is missing,
+* deletes the `<root-dir>.backup` folders RouterOS leaves after a pull, which take as much flash as the container itself,
+* doesn't pull when `/var/lib/tailscale` isn't a container mount (step 5), because Tailscale's identity and keys would be lost, or when there isn't enough free space.
+
+It needs RouterOS 7.22 or newer and a container created from the registry (`remote-image`, step 6a): a container created from a `.tar` file can't be pulled again. Install it, replacing `<owner>/<repo>` with your repository:
+
+```
+/system/script/add name=tailscale-update source=([/tool/fetch url="https://raw.githubusercontent.com/<owner>/<repo>/main/tailscale-update.rsc" output=user as-value]->"data")
+/system/scheduler/add name=tailscale-update start-time=07:47:00 interval=1d on-event="/system/script/run tailscale-update"
+```
+
+Run it once by hand to see what it does:
+
+```
+/system/script/run tailscale-update
+/log/print where message~"tailscale-update"
+```
+
+* Updating restarts the container, so Tailscale is offline for about half a minute. The daily GitHub build starts at 04:17 UTC; 07:47 on the router leaves it time to finish (the router's clock must be right, e.g. with NTP).
+* Put `no-auto-update` in a container's comment to leave that container alone.
+* To get a newer version of the script later, run the first command again with `/system/script/set tailscale-update source=...` instead of `add name=tailscale-update`.
+* The script only finds new versions while the GitHub workflow keeps making releases. GitHub turns off scheduled workflows after 60 days without activity in the repository (see Build with GitHub Actions).
 
 ### Via Update Command
 Stop and then update the container.
@@ -318,6 +347,7 @@ If `tailscale` is a separate large file, or `tailscaled` is much bigger than in 
 
 Other things that take flash:
 
+* `<root-dir>.backup` folders (e.g. `containers/tailscale.backup`): RouterOS keeps the previous files of a container there after `/container/repull` or a change of `remote-image`. They are not needed once the container runs; remove them with `/file/remove [find where name~"^containers/tailscale[.]backup"]` (use your root-dir). The automatic update script does this by itself,
 * the uploaded `tailscale.tar`: delete it once the container is created, or upload it to a RAM disk (step 6c),
 * the download folder set with `/container/config tmpdir=` when pulling images; a RAM disk works there too,
 * the full image keeps Tailscale's logs in `/var/lib/tailscale` until they are uploaded to Tailscale. That is normally small, but can grow to about 100 MB if uploading stops working. To turn off Tailscale's log uploading and this buffer, add `TS_NO_LOGS_NO_SUPPORT` with the value `true` to the container's environment; Tailscale support then can't see this node's logs.

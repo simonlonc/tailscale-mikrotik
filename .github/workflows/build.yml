@@ -3,7 +3,10 @@ name: Build image
 on:
   push:
     branches: [main]
+    # Documentation and router scripts are not part of the image
+    paths-ignore: ["README.md", "**.rsc"]
   pull_request:
+    paths-ignore: ["README.md", "**.rsc"]
   schedule:
     # Daily: if a new stable Tailscale is out, build it and publish a release
     - cron: "17 4 * * *"
