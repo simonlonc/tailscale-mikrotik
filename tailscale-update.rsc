@@ -13,10 +13,13 @@
 # pulls the image again when it is missing, and removes the <root-dir>.backup
 # copies that RouterOS leaves behind after a pull.
 #
-# Pulling needs RouterOS 7.22 or newer. Put "no-auto-update" in a container's
-# comment to leave that container alone.
+# Pulling needs RouterOS 7.22 or newer. The version check uses /tool/fetch
+# and the daily run the scheduler: both must be allowed by device-mode (home
+# mode blocks them, see /system/device-mode/print). Put "no-auto-update" in a
+# container's comment to leave that container alone.
 #
-# Install (see README.md, "Automatic updates"), with <owner>/<repo> replaced:
+# Install (see README.md, Upgrading, "Option 1: automatic updates"), with
+# <owner>/<repo> replaced:
 #   /system/script/add name=tailscale-update source=([/tool/fetch url="https://raw.githubusercontent.com/<owner>/<repo>/main/tailscale-update.rsc" output=user as-value]->"data")
 #   /system/scheduler/add name=tailscale-update start-time=07:47:00 interval=1d on-event="/system/script/run tailscale-update"
 
