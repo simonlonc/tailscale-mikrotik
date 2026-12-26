@@ -1,6 +1,6 @@
 # Routing and site-to-site VPN
 
-This page explains how traffic gets between the LAN, the router, the container and the tailnet, how to connect two sites, which firewall rules matter, and when port forwarding or UPnP helps. The examples use the network from [Router setup](setup.md): the LAN `192.168.88.0/24`, the container bridge `dockers` with `172.17.0.1` on the router and `172.17.0.2` in the container.
+This page explains how traffic gets between the LAN, the router, the container and the tailnet, how to give tailnet devices access to the router's networks, how to connect two sites, which firewall rules matter, and when port forwarding or UPnP helps. The examples use the network from [Router setup](setup.md): the LAN `192.168.88.0/24`, the container bridge `dockers` with `172.17.0.1` on the router and `172.17.0.2` in the container.
 
 ```
 LAN device                router                         container                  tailnet
@@ -12,19 +12,56 @@ LAN device                router                         container              
 
 **From the tailnet to the LAN.** A tailnet device sends traffic for `192.168.88.0/24` to the container, because the container advertises that route (`ADVERTISE_ROUTES`, approved in the Tailscale admin console). Tailscale on Windows, macOS, iOS and Android uses approved subnet routes by default; Linux devices need `--accept-routes`. The container forwards the traffic to the router, and the router to the LAN. By default Tailscale source-NATs this traffic (`--snat-subnet-routes=true`): LAN devices see it coming from the container's address `172.17.0.2`, so they need no route back.
 
-**From the LAN to the tailnet.** The router sends traffic for `100.64.0.0/10` to the container (setup [step 4](setup.md#4-route-the-tailnet-through-the-container)), and the container sends it into the tailnet. The tailnet device sees the LAN device's own address, e.g. `192.168.88.10`, and needs a route back to it, which it has if it uses the router's subnet route (see above). If it doesn't, let the container masquerade this traffic (next section).
+**From the LAN to the tailnet.** The router sends traffic for `100.64.0.0/10` to the container (setup [step 4](setup.md#4-route-the-tailnet-through-the-container)), and the container sends it into the tailnet. The tailnet device sees the LAN device's own address, e.g. `192.168.88.10`, and needs a route back to it, which it has if it uses the router's subnet route (see above). If it doesn't, let the container masquerade this traffic ([below](#masquerade-lan-traffic-into-the-tailnet-optional)).
 
-**More networks.** To make several networks reachable, for example VLANs, list them all, separated by commas, and approve them in the admin console:
+## Give tailnet devices access to the router's networks
+
+Tailnet devices can reach the networks the container advertises in `ADVERTISE_ROUTES`, and nothing else behind the router. If you want tailnet devices to reach every address in one of the router's networks, advertise the whole network; to allow only some devices, advertise just their addresses. The router's networks are listed by:
+
+```
+/ip/address/print
+```
+
+| `ADVERTISE_ROUTES` | Tailnet devices can reach |
+| --- | --- |
+| `192.168.88.0/24` | every address on the LAN |
+| `192.168.88.0/24,192.168.10.0/24` | the LAN and a VLAN |
+| `192.168.88.10/32,192.168.88.20/32` | only these two devices, e.g. a NAS and a printer |
+
+1. Set the networks and start the container again (give it a few seconds to stop first):
 
 ```
 /container/envs/set [find list="tailscale" key="ADVERTISE_ROUTES"] value="192.168.88.0/24,192.168.10.0/24"
-```
-
-Environment changes take effect when the container starts again. Give it a few seconds to stop before starting it:
-
-```
 /container/stop 0
 /container/start 0
+```
+
+2. Approve the routes in the Tailscale admin console (Machines → the router → Edit route settings), unless the tailnet policy [approves them automatically](#site-to-site-vpn).
+
+3. Make sure the router passes the traffic on:
+
+* The container sends traffic for each advertised network to the router (`CONTAINER_GATEWAY`), and the router delivers it like any other routed traffic.
+* The route back: with Tailscale's default source NAT, the devices answer the container's address, which the router knows. With `--snat-subnet-routes=false`, or for traffic that devices on the LAN start themselves, they answer the tailnet device's own `100.x.y.z` address, so the router needs a route for the tailnet's addresses to the container. Setup [step 4](setup.md#4-route-the-tailnet-through-the-container) adds it; check with `/ip/route/print where dst-address=100.64.0.0/10`:
+
+```
+/ip/route/add dst-address=100.64.0.0/10 gateway=172.17.0.2 comment="tailscale: tailnet"
+```
+
+* MikroTik's default firewall lets traffic from the container into the LAN. If you separate networks with firewall rules, for example VLANs that can't reach each other, allow the container bridge into the advertised ones, above your drop rules (see [Firewall](#firewall)):
+
+```
+/ip/firewall/filter add chain=forward in-interface=dockers dst-address=192.168.10.0/24 action=accept comment="tailscale: tailnet to VLAN 10"
+```
+
+* The router's own addresses, such as `192.168.88.1`, are inside the advertised network, but traffic to the router itself is handled by the input chain, which drops it by default; see [Reaching the router from the tailnet](#firewall).
+
+4. Optionally limit who gets what in the tailnet policy. For example, admins reach the whole LAN, and everyone else only file sharing on the NAS:
+
+```
+"grants": [
+  {"src": ["autogroup:admin"], "dst": ["192.168.88.0/24"], "ip": ["*"]},
+  {"src": ["autogroup:member"], "dst": ["192.168.88.10/32"], "ip": ["tcp:445"]},
+],
 ```
 
 ## Masquerade LAN traffic into the tailnet (optional)

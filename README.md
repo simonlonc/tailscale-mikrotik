@@ -21,7 +21,7 @@ Like the original, the project is meant for research and testing. The container 
 * [Tailscale options](docs/options.md): useful `TAILSCALE_ARGS` and `TAILSCALED_ARGS` such as `--accept-routes`, `--advertise-exit-node`, `--advertise-tags`, `--ssh`, and `AUTH_KEY` tips
 * [Using the container](docs/usage.md): shell, Tailscale SSH, SSH client
 * [Upgrading](docs/upgrading.md): automatic updates, or pulling the image again
-* [Routing and site-to-site VPN](docs/routing.md): how traffic flows, connecting two sites, firewall rules, port forwarding and UPnP
+* [Routing and site-to-site VPN](docs/routing.md): how traffic flows, giving tailnet devices access to the router's networks, connecting two sites, firewall rules, port forwarding and UPnP
 * [Building](docs/building.md): GitHub Actions builds and releases, building locally, adding features
 * [Troubleshooting](docs/troubleshooting.md): router storage filling up
 
