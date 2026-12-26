@@ -18,6 +18,7 @@ Like the original, the project is meant for research and testing. The container 
 
 * [Images](docs/images.md): image tags for each router CPU, what the default and full images contain
 * [Router setup](docs/setup.md): requirements and step-by-step setup of a router as a subnet router
+* [Tailscale options](docs/options.md): useful `TAILSCALE_ARGS` and `TAILSCALED_ARGS` such as `--accept-routes`, `--advertise-exit-node`, `--advertise-tags`, `--ssh`, and `AUTH_KEY` tips
 * [Using the container](docs/usage.md): shell, Tailscale SSH, SSH client
 * [Upgrading](docs/upgrading.md): automatic updates, or pulling the image again
 * [Routing and site-to-site VPN](docs/routing.md): how traffic flows, connecting two sites, firewall rules, port forwarding and UPnP

@@ -61,7 +61,7 @@ The LANs must not overlap; if both sites use `192.168.88.0/24`, change one of th
 
 Set up both routers as in [Router setup](setup.md), then:
 
-**1. Advertise the LAN, accept the other site's routes and turn off SNAT.** `--accept-routes` makes the container send traffic for the other site into the tailnet and accept traffic coming from it. `--snat-subnet-routes=false` keeps the real source addresses, so devices at each site see the other site's addresses instead of the container's.
+**1. Advertise the LAN, accept the other site's routes and turn off SNAT** (see [Tailscale options](options.md#routing)). `--accept-routes` makes the container send traffic for the other site into the tailnet and accept traffic coming from it. `--snat-subnet-routes=false` keeps the real source addresses, so devices at each site see the other site's addresses instead of the container's.
 
 Site A:
 

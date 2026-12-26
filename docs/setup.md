@@ -52,12 +52,12 @@ Route the tailnet's addresses from the LAN to the container. [Routing and site-t
 
 | Variable          | Description                                   | Comment                                      |
 | ----------------- | --------------------------------------------- | -------------------------------------------- |
-| AUTH_KEY          | Tailscale auth key, [OAuth client secret](https://tailscale.com/kb/1215/oauth-clients#registering-new-nodes-using-oauth-credentials) or Headscale pre-authenticated key | Generate it in the Tailscale console or with the Headscale CLI |
+| AUTH_KEY          | Tailscale auth key, [OAuth client secret](https://tailscale.com/kb/1215/oauth-clients#registering-new-nodes-using-oauth-credentials) or Headscale pre-authenticated key | Generate it in the Tailscale console or with the Headscale CLI. See [Tailscale options](options.md#auth_key) |
 | ADVERTISE_ROUTES  | Comma-separated list of routes to advertise   |                                              |
 | CONTAINER_GATEWAY | The container bridge (veth1) IP address on the router |                                      |
 | LOGIN_SERVER      | Headscale login server                        | Only for a Headscale control server. Don't set it when using Tailscale |
-| TAILSCALE_ARGS    | Additional arguments for `tailscale up`       | Optional. `--accept-routes` is needed to use the routes advertised by other subnet routers, `--netfilter-mode` controls how much iptables configuration Tailscale does, `--ssh` turns on [Tailscale SSH](usage.md#tailscale-ssh-full-image) (full image). See [tailscale up](https://tailscale.com/kb/1241/tailscale-up). |
-| TAILSCALED_ARGS   | Additional arguments for `tailscaled`         | Optional                                     |
+| TAILSCALE_ARGS    | Additional arguments for `tailscale up`       | Optional, e.g. `--accept-routes --advertise-exit-node`. See [Tailscale options](options.md) |
+| TAILSCALED_ARGS   | Additional arguments for `tailscaled`         | Optional, e.g. `--port=41641`. See [Tailscale options](options.md) |
 | STARTUP_SCRIPT    | Script to run in the container before tailscaled starts | Optional                         |
 | RUNNING_SCRIPT    | Script to run in the container after tailscaled is running | Optional                      |
 | TS_NO_LOGS_NO_SUPPORT | `true` turns off sending Tailscale's logs to Tailscale | Optional, full image. See [Troubleshooting](troubleshooting.md) |
@@ -135,4 +135,4 @@ Start it once `/container/print` shows it extracted:
 
 In the Tailscale console, check that the router is connected and approve its subnet routes (and exit node). Devices on your tailnet can now reach the router's LAN.
 
-Next: [Using the container](usage.md) · [Routing and site-to-site VPN](routing.md) · [Upgrading](upgrading.md)
+Next: [Tailscale options](options.md) · [Using the container](usage.md) · [Routing and site-to-site VPN](routing.md) · [Upgrading](upgrading.md)

@@ -8,7 +8,7 @@
 
 ## Tailscale SSH (full image)
 
-Add `--ssh` to `TAILSCALE_ARGS` ([step 5](setup.md#5-environment-variables-and-mount)). The tailnet policy decides who may connect. The container has only the `root` user, so the policy has to allow `root`; `autogroup:nonroot` doesn't match anything there. The default policy lets you connect to your own untagged devices (`autogroup:self`) after a check in the browser. For a tagged node (an auth key created with a tag, or `--advertise-tags=tag:router` in `TAILSCALE_ARGS`), add a rule, for example:
+Add `--ssh` to `TAILSCALE_ARGS` ([step 5](setup.md#5-environment-variables-and-mount), [Tailscale options](options.md#access)). The tailnet policy decides who may connect. The container has only the `root` user, so the policy has to allow `root`; `autogroup:nonroot` doesn't match anything there. The default policy lets you connect to your own untagged devices (`autogroup:self`) after a check in the browser. For a tagged node (an auth key created with a tag, or `--advertise-tags=tag:router` in `TAILSCALE_ARGS`), add a rule, for example:
 
 ```
 "tagOwners": {
