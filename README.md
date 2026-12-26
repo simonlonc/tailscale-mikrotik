@@ -92,7 +92,6 @@ The WAN interface is **ether1**, as in the default configuration.
 | RUNNING_SCRIPT    | Script to run in the container after tailscaled is running | Optional                      |
 | TS_NO_LOGS_NO_SUPPORT | `true` turns off sending Tailscale's logs to Tailscale | Optional, full image. See Troubleshooting |
 | PASSWORD          | Not used: there is no SSH server              | Use `/container/shell`, or Tailscale SSH with the full image |
-| UPDATE_TAILSCALE  | Not used                                      | Update by pulling a newer image              |
 
 Example for a Tailscale control server:
 ```

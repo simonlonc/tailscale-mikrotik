@@ -21,9 +21,6 @@ mkdir -p -m 700 /var/lib/tailscale/.ssh
 if [ -n "${PASSWORD}" ]; then
   echo "note: PASSWORD is ignored, this image has no SSH server; use '/container/shell' on the router"
 fi
-if [ -n "${UPDATE_TAILSCALE+x}" ]; then
-  echo "note: UPDATE_TAILSCALE is ignored, update by pulling/importing a newer image"
-fi
 
 # Install routes
 for s in $(echo "${ADVERTISE_ROUTES}" | tr ',' ' '); do
