@@ -18,7 +18,7 @@
 # mode blocks them, see /system/device-mode/print). Put "no-auto-update" in a
 # container's comment to leave that container alone.
 #
-# Install (see README.md, Upgrading, "Option 1: automatic updates"), with
+# Install (see docs/upgrading.md, "Option 1: automatic updates"), with
 # <owner>/<repo> replaced:
 #   /system/script/add name=tailscale-update source=([/tool/fetch url="https://raw.githubusercontent.com/<owner>/<repo>/main/tailscale-update.rsc" output=user as-value]->"data")
 #   /system/scheduler/add name=tailscale-update start-time=07:47:00 interval=1d on-event="/system/script/run tailscale-update"
@@ -222,7 +222,7 @@
         :if (([:len $lname] > 0) && ($dst ~ "^/var/lib/tailscale/?\$") && ([:typeof [:find $lists $lname]] != "nil")) do={ :set hasState true }
       }
       :if (!$hasState) do={
-        $fail ($name . ": " . $why . " - not done: /var/lib/tailscale is not a container mount, so Tailscale's identity would be lost (see README.md, step 5, or set allowStateInRootDir)")
+        $fail ($name . ": " . $why . " - not done: /var/lib/tailscale is not a container mount, so Tailscale's identity would be lost (see docs/setup.md, step 5, or set allowStateInRootDir)")
         :set cands [:toarray ""]
       }
     }
