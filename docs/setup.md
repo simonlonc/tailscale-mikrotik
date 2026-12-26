@@ -42,7 +42,7 @@ Create a bridge for the container and add veth1 to it.
 
 ## 4. Route the tailnet through the container
 
-Route the tailnet's addresses from the LAN to the container.
+Route the tailnet's addresses from the LAN to the container. [Routing and site-to-site VPN](routing.md) explains the traffic flow, the firewall and connecting two sites.
 
 ```
 /ip/route/add dst-address=100.64.0.0/10 gateway=172.17.0.2
@@ -135,4 +135,4 @@ Start it once `/container/print` shows it extracted:
 
 In the Tailscale console, check that the router is connected and approve its subnet routes (and exit node). Devices on your tailnet can now reach the router's LAN.
 
-Next: [Using the container](usage.md) · [Upgrading](upgrading.md)
+Next: [Using the container](usage.md) · [Routing and site-to-site VPN](routing.md) · [Upgrading](upgrading.md)

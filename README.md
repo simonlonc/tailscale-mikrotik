@@ -20,10 +20,11 @@ Like the original, the project is meant for research and testing. The container 
 * [Router setup](docs/setup.md): requirements and step-by-step setup of a router as a subnet router
 * [Using the container](docs/usage.md): shell, Tailscale SSH, SSH client
 * [Upgrading](docs/upgrading.md): automatic updates, or pulling the image again
+* [Routing and site-to-site VPN](docs/routing.md): how traffic flows, connecting two sites, firewall rules, port forwarding and UPnP
 * [Building](docs/building.md): GitHub Actions builds and releases, building locally, adding features
 * [Troubleshooting](docs/troubleshooting.md): router storage filling up
 
-Site-to-site scenarios are described in the [original project's wiki](https://github.com/Fluent-networks/tailscale-mikrotik/wiki).
+The [original project's wiki](https://github.com/Fluent-networks/tailscale-mikrotik/wiki) has more site-to-site scenarios.
 
 ## Quick start
 
