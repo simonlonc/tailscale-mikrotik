@@ -242,7 +242,7 @@ On RouterOS 7.22 and newer, changing `remote-image` makes RouterOS stop the cont
 
 To pull the same tag again (for example `latest`), use `/container/repull 0`. Afterwards delete the `<root-dir>.backup` folder RouterOS leaves behind (see Troubleshooting). RouterOS 7.21 has `/container/stop 0` followed by `/container/update 0`.
 
-On older RouterOS versions, remove the container and add it again (step 6). The original project's [upgrade.rsc](upgrade.rsc) script does that for RouterOS before 7.21; change the image name `fluent-networks/tailscale-mikrotik:latest` in it to yours before using it.
+On older RouterOS versions, remove the container and add it again (step 6).
 
 ## Building
 
